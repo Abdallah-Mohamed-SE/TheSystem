@@ -4,8 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>قالب المهام اليومية</title>
-  <link rel="stylesheet" href="style.css" />
-  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="styles/theme.css" />
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/layout.css" />
+  <link rel="stylesheet" href="styles/components.css" />
+  <script type="module" src="src/main.js"></script>
 </head>
 <body>
   <main class="app-container">
@@ -14,14 +17,102 @@
         <h1 class="app-title">قالب المهام اليومية</h1>
         <p id="today-date" class="today-date" aria-live="polite"></p>
       </div>
+
+      <nav class="tab-nav" aria-label="التنقل بين الأقسام" role="tablist">
+        <button
+          type="button"
+          class="tab-btn is-active"
+          role="tab"
+          aria-selected="true"
+          data-tab="daily"
+          id="tab-btn-daily"
+        >
+          المهام اليومية
+        </button>
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          data-tab="today"
+          id="tab-btn-today"
+        >
+          اليوم
+        </button>
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          data-tab="variable"
+          id="tab-btn-variable"
+        >
+          المهام المتغيرة
+        </button>
+      </nav>
     </header>
 
-    <section class="tasks-section" aria-label="قائمة المهام">
+    <!-- Tab 1: Daily Tasks -->
+    <section
+      id="panel-daily"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-btn-daily"
+    >
       <p id="empty-state" class="empty-hint" hidden>
         لا توجد مهام بعد — أضف مهمتك الأولى!
       </p>
       <ul id="task-list" class="task-list" role="list"></ul>
     </section>
+
+    <!-- Tab 2: Today Unified Timeline -->
+    <section
+      id="panel-today"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-btn-today"
+      hidden
+    >
+      <div id="today-toolbar" class="today-toolbar"></div>
+      <div id="today-api-banner" class="api-banner" hidden></div>
+      <div id="sleep-summary-card" class="summary-card" hidden></div>
+      <div id="today-timeline" class="today-timeline"></div>
+    </section>
+
+    <!-- Tab 3: Variable Tasks, Sleep, Location & Alarms -->
+    <section
+      id="panel-variable"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-btn-variable"
+      hidden
+    >
+      <div id="variable-content" class="variable-content"></div>
+    </section>
   </main>
+
+  <!-- Full-screen Alarm Ringing Overlay -->
+  <div
+    id="alarm-overlay"
+    class="alarm-overlay"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="alarm-overlay-title"
+    hidden
+  >
+    <div class="alarm-overlay-card">
+      <div class="alarm-pulse-icon" aria-hidden="true">⏰</div>
+      <h2 id="alarm-overlay-title" class="alarm-overlay-title"></h2>
+      <p id="alarm-overlay-time" class="alarm-overlay-time"></p>
+      <div class="alarm-overlay-actions">
+        <button type="button" id="alarm-stop-btn" class="btn btn-danger">
+          إيقاف
+        </button>
+        <button type="button" id="alarm-snooze-btn" class="btn btn-secondary">
+          غفوة 5 دقائق
+        </button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
