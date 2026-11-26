@@ -138,27 +138,12 @@ export function createStore() {
       store.save();
     },
 
-    moveNormalTask(taskId, targetPeriod, targetIndexInPeriod) {
+    moveNormalTask(taskId, targetIndex) {
       const taskIndex = store.tasks.findIndex((t) => t.id === taskId);
       if (taskIndex === -1) return;
       const [task] = store.tasks.splice(taskIndex, 1);
-      task.period = targetPeriod;
-
-      const samePeriodIndices = [];
-      store.tasks.forEach((t, idx) => {
-        if ((t.period || 'none') === targetPeriod) samePeriodIndices.push(idx);
-      });
-
-      if (targetIndexInPeriod >= samePeriodIndices.length) {
-        const insertAt =
-          samePeriodIndices.length > 0
-            ? samePeriodIndices[samePeriodIndices.length - 1] + 1
-            : store.tasks.length;
-        store.tasks.splice(insertAt, 0, task);
-      } else {
-        const insertAt = samePeriodIndices[Math.max(0, targetIndexInPeriod)];
-        store.tasks.splice(insertAt, 0, task);
-      }
+      const clamped = Math.max(0, Math.min(targetIndex, store.tasks.length));
+      store.tasks.splice(clamped, 0, task);
       store.save();
     },
   };

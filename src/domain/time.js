@@ -32,6 +32,25 @@ export function formatMinutesToHHmm(totalMinutes) {
 }
 
 /**
+ * Formats minutes since midnight or an "HH:mm" string into 12-hour format with AM/PM.
+ * Examples: 00:00 -> "12:00 AM", 12:00 -> "12:00 PM", 13:05 -> "1:05 PM".
+ * @param {number|string} minutesOrHHmm
+ * @returns {string}
+ */
+export function formatTime12(minutesOrHHmm) {
+  const mins = typeof minutesOrHHmm === 'number'
+    ? minutesOrHHmm
+    : parseTimeToMinutes(minutesOrHHmm);
+  if (mins === null || !Number.isFinite(mins)) return '--:--';
+  const wrapped = ((Math.round(mins) % 1440) + 1440) % 1440;
+  const h24 = Math.floor(wrapped / 60);
+  const mm = String(wrapped % 60).padStart(2, '0');
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${mm} ${period}`;
+}
+
+/**
  * Formats a duration in minutes as Arabic hours/minutes, e.g. "6 س 15 د".
  * @param {number} durationMin
  * @returns {string}

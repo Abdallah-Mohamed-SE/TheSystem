@@ -2,7 +2,7 @@
    Service: Alarm Runner (1s Scheduler, Test Countdown, Custom & Snooze)
    ========================================================================== */
 
-import { formatMinutesToHHmm, buildLocalTargetMs } from '../domain/time.js';
+import { formatMinutesToHHmm, formatTime12, buildLocalTargetMs } from '../domain/time.js';
 import { findDueAlarms, buildAlarmList } from '../domain/alarms.js';
 import { lookupCachedDay } from '../data/prayerApi.js';
 import {
@@ -49,8 +49,9 @@ export function createAlarmRunner(store, callbacks) {
   function triggerOverlay(alarm) {
     activeRingingAlarm = alarm;
     startRingingLoop();
-    showBrowserNotification(alarm.title, alarm.time);
-    callbacks.onRing(alarm);
+    const displayTime = formatTime12(alarm.time);
+    showBrowserNotification(alarm.title, displayTime);
+    callbacks.onRing({ ...alarm, displayTime });
   }
 
   function stopActiveAlarm() {

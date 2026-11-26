@@ -2,7 +2,7 @@
    UI Tab: Variable Tasks, Flexible Sleep, Location & Alarms
    ========================================================================== */
 
-import { formatDurationArabic } from '../../domain/time.js';
+import { formatDurationArabic, formatTime12 } from '../../domain/time.js';
 import { PRAYER_KEYS, PRAYER_LABELS } from '../../domain/periods.js';
 import { wouldCreateCycle, computeVariableTaskSchedule } from '../../domain/scheduling.js';
 import { lookupCachedDay } from '../../data/prayerApi.js';
@@ -147,7 +147,7 @@ function buildSleepPanel(store, sleepSummary, onRender) {
   preview.className = 'info-note';
   preview.textContent =
     sleepSummary.durationMin !== null
-      ? `النوم: ${sleepSummary.sleepStartHHmm} ← الاستيقاظ: ${sleepSummary.wakeUpHHmm} (${formatDurationArabic(sleepSummary.durationMin)})`
+      ? `النوم: ${formatTime12(sleepSummary.sleepStartHHmm)} ← الاستيقاظ: ${formatTime12(sleepSummary.wakeUpHHmm)} (${formatDurationArabic(sleepSummary.durationMin)})`
       : 'تعذر حساب أوقات النوم (تأكد من توفر مواقيت الصلاة).';
   card.appendChild(preview);
 
@@ -337,7 +337,7 @@ function buildVariableTasksPanel(store, sched, alarmRunner, onRender) {
 
     const timePill = document.createElement('span');
     timePill.className = 'time-pill';
-    timePill.textContent = item.hhmm || '--:--';
+    timePill.textContent = item.hhmm ? formatTime12(item.hhmm) : '--:--';
 
     const actions = document.createElement('div');
     actions.className = 'task-actions';

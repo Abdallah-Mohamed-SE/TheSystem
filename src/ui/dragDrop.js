@@ -158,7 +158,7 @@ export function createDragDropController(store, containers, onRender) {
     if (placeholder) placeholder.remove();
 
     if (wasActive) {
-      store.moveNormalTask(taskId, targetPeriod, targetIndex);
+      store.moveNormalTask(taskId, targetIndex);
       onRender();
     }
   }
@@ -206,37 +206,21 @@ export function createDragDropController(store, containers, onRender) {
     globalThis.addEventListener('touchmove', onTouchMovePreventScroll, { passive: false });
   }
 
-  function handleNormalTaskKeydown(e, taskId, periodScope) {
+  function handleNormalTaskKeydown(e, taskId) {
     if (!e.altKey) return;
     if (e.target && e.target.closest('input, select, textarea')) return;
 
-    const task = store.tasks.find((t) => t.id === taskId);
-    if (!task) return;
-    const currentPeriod = task.period || 'none';
-    const groupTasks = store.tasks.filter((t) => (t.period || 'none') === currentPeriod);
-    const idx = groupTasks.findIndex((t) => t.id === taskId);
+    const idx = store.tasks.findIndex((t) => t.id === taskId);
+    if (idx === -1) return;
 
     if (e.key === 'ArrowUp' && idx > 0) {
       e.preventDefault();
-      store.moveNormalTask(taskId, currentPeriod, idx - 1);
+      store.moveNormalTask(taskId, idx - 1);
       onRender();
-    } else if (e.key === 'ArrowDown' && idx < groupTasks.length - 1) {
+    } else if (e.key === 'ArrowDown' && idx < store.tasks.length - 1) {
       e.preventDefault();
-      store.moveNormalTask(taskId, currentPeriod, idx + 1);
+      store.moveNormalTask(taskId, idx + 1);
       onRender();
-    } else if (periodScope === 'today') {
-      const pIdx = PERIOD_KEYS.indexOf(currentPeriod);
-      if (e.key === 'ArrowUp' && idx === 0 && pIdx > 0) {
-        e.preventDefault();
-        const prevPeriod = PERIOD_KEYS[pIdx - 1];
-        const prevLen = store.tasks.filter((t) => t.period === prevPeriod).length;
-        store.moveNormalTask(taskId, prevPeriod, prevLen);
-        onRender();
-      } else if (e.key === 'ArrowDown' && idx === groupTasks.length - 1 && pIdx < PERIOD_KEYS.length - 1) {
-        e.preventDefault();
-        store.moveNormalTask(taskId, PERIOD_KEYS[pIdx + 1], 0);
-        onRender();
-      }
     }
   }
 

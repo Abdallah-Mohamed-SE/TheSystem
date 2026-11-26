@@ -132,6 +132,10 @@ export function buildNormalTaskCard({
     titleSpan.className = 'task-title';
     titleSpan.textContent = task.title;
 
+    const tagChip = document.createElement('span');
+    tagChip.className = 'tag-chip';
+    tagChip.textContent = PERIOD_LABELS[task.period || 'none'] || PERIOD_LABELS.none;
+
     const actions = document.createElement('div');
     actions.className = 'task-actions';
 
@@ -170,7 +174,7 @@ export function buildNormalTaskCard({
     });
 
     actions.append(editBtn, deleteBtn);
-    mainRow.append(titleSpan, actions);
+    mainRow.append(titleSpan, tagChip, actions);
   }
 
   li.appendChild(mainRow);

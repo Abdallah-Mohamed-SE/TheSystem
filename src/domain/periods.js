@@ -22,7 +22,7 @@ export const PERIOD_KEYS = [
 ];
 
 export const PERIOD_LABELS = {
-  none: 'المهام اليومية (بدون فترة)',
+  none: 'بدون وسم',
   before_fajr: 'قبل الفجر',
   after_fajr: 'بعد الفجر',
   after_dhuhr: 'بعد الظهر',

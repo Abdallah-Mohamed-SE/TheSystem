@@ -2,6 +2,7 @@
    Bootstrap: Wires Store, Services, DragDrop, Tabs & Timers
    ========================================================================== */
 
+import { formatTime12 } from './domain/time.js';
 import { refreshPrayerCacheForStore } from './data/prayerApi.js';
 import { checkAndApplyDailyReset } from './services/dailyReset.js';
 import { createAlarmRunner } from './services/alarmRunner.js';
@@ -117,7 +118,7 @@ export function bootstrapApp() {
     onRing(alarm) {
       if (dom.alarmOverlay) {
         dom.alarmOverlayTitle.textContent = alarm.title;
-        dom.alarmOverlayTime.textContent = alarm.time;
+        dom.alarmOverlayTime.textContent = alarm.displayTime || formatTime12(alarm.time);
         dom.alarmOverlay.hidden = false;
       }
     },

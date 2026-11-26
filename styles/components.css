@@ -218,6 +218,19 @@
   word-break: break-word;
 }
 
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 999px;
+  background-color: var(--bg-input);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
 .task-card.is-done .task-title {
   text-decoration: line-through;
   color: var(--text-muted);

@@ -1,21 +1,21 @@
 /* ==========================================================================
-   UI Tab: Daily Tasks (period === 'none')
+   UI Tab: Daily Tasks (Shows ALL normal tasks with tag chips & global order)
    ========================================================================== */
 
 import { buildAddCard } from '../components/addCard.js';
 import { buildNormalTaskCard } from '../components/taskCard.js';
 
 /**
- * Renders the Daily Tasks tab.
+ * Renders the Daily Tasks tab with all normal tasks in one global order.
  * @param {Object} ctx
  */
 export function renderDailyTab({ store, dom, dragDrop, onRender }) {
-  const dailyTasks = store.tasks.filter((t) => (t.period || 'none') === 'none');
-  dom.emptyState.hidden = dailyTasks.length > 0;
+  const allTasks = store.tasks;
+  dom.emptyState.hidden = allTasks.length > 0;
   dom.taskList.textContent = '';
 
   const frag = document.createDocumentFragment();
-  dailyTasks.forEach((task, idx) => {
+  allTasks.forEach((task, idx) => {
     frag.appendChild(
       buildNormalTaskCard({
         store,

@@ -1,29 +1,24 @@
 /* ==========================================================================
-   UI Tab: Today Unified Timeline
+   UI Tab: Today Unified Timeline (Single chronological timeline, no "+" cards, no drag)
    ========================================================================== */
 
-import { formatDurationArabic } from '../../domain/time.js';
-import {
-  PRAYER_KEYS,
-  PRAYER_LABELS,
-  PERIOD_KEYS,
-  PERIOD_LABELS,
-  PRAYER_FOR_PERIOD,
-} from '../../domain/periods.js';
+import { formatDurationArabic, formatTime12 } from '../../domain/time.js';
+import { PRAYER_KEYS, PRAYER_LABELS, PERIOD_LABELS } from '../../domain/periods.js';
 import { computeVariableTaskSchedule } from '../../domain/scheduling.js';
+import { buildTimeline } from '../../domain/timeline.js';
 import { lookupCachedDay } from '../../data/prayerApi.js';
 import { createSvgIcon } from '../components/icons.js';
-import { buildAddCard } from '../components/addCard.js';
-import { buildNormalTaskCard } from '../components/taskCard.js';
 import { buildAlarmToggleBtn } from '../components/alarmToggle.js';
 
 function copyTodayTimes(store, todayStr, todayPrayers, sched, onRender) {
   const lines = [`أوقات اليوم (${todayStr}):`];
   if (todayPrayers) {
-    PRAYER_KEYS.forEach((k) => lines.push(`- ${PRAYER_LABELS[k]}: ${todayPrayers[k]}`));
+    PRAYER_KEYS.forEach((k) =>
+      lines.push(`- ${PRAYER_LABELS[k]}: ${formatTime12(todayPrayers[k])}`)
+    );
   }
   sched.items.forEach((it) => {
-    lines.push(`- ${it.title}: ${it.hhmm || '--:--'}`);
+    lines.push(`- ${it.title}: ${it.hhmm ? formatTime12(it.hhmm) : '--:--'}`);
   });
   const text = lines.join('\n');
   try {
@@ -45,7 +40,7 @@ function copyTodayTimes(store, todayStr, todayPrayers, sched, onRender) {
  * Renders the Today unified timeline tab.
  * @param {Object} ctx
  */
-export function renderTodayTab({ store, dom, dragDrop, alarmRunner, onRender }) {
+export function renderTodayTab({ store, dom, alarmRunner, onRender }) {
   const todayStr = store.getTodayStr();
   const lookup = (d) => lookupCachedDay(store.calendarCache, d);
   const todayPrayers = lookup(todayStr);
@@ -95,8 +90,8 @@ export function renderTodayTab({ store, dom, dragDrop, alarmRunner, onRender }) 
   grid.className = 'summary-grid';
 
   const stats = [
-    ['بداية النوم', ss.sleepStartHHmm || '—'],
-    ['الاستيقاظ (غداً)', ss.wakeUpHHmm || '—'],
+    ['بداية النوم', ss.sleepStartHHmm ? formatTime12(ss.sleepStartHHmm) : '—'],
+    ['الاستيقاظ (غداً)', ss.wakeUpHHmm ? formatTime12(ss.wakeUpHHmm) : '—'],
     ['مدة النوم المحسوبة', ss.durationMin !== null ? formatDurationArabic(ss.durationMin) : '—'],
     [
       'وقت الفراغ بعد العشاء',
@@ -140,29 +135,19 @@ export function renderTodayTab({ store, dom, dragDrop, alarmRunner, onRender }) 
     dom.sleepSummaryCard.appendChild(warnRow);
   }
 
-  // Timeline Groups
+  // Single Unified Timeline
   dom.todayTimeline.textContent = '';
+  const timelineItems = buildTimeline(todayPrayers, sched.items, store.tasks);
 
-  for (const periodKey of PERIOD_KEYS) {
-    const group = document.createElement('section');
-    group.className = 'period-group';
-    group.dataset.period = periodKey;
+  const ul = document.createElement('ul');
+  ul.className = 'task-list';
+  ul.setAttribute('role', 'list');
 
-    const header = document.createElement('h3');
-    header.className = 'period-header';
-    header.textContent = PERIOD_LABELS[periodKey];
-    group.appendChild(header);
-
-    const ul = document.createElement('ul');
-    ul.className = 'task-list period-task-list';
-    ul.dataset.period = periodKey;
-    ul.setAttribute('role', 'list');
-
-    // 1. Prayer card
-    const pKey = PRAYER_FOR_PERIOD[periodKey];
-    if (pKey) {
-      const pCard = document.createElement('li');
+  for (const entry of timelineItems) {
+    if (entry.kind === 'prayer') {
+      const pKey = entry.id;
       const pDone = Boolean(store.prayerDone[pKey]);
+      const pCard = document.createElement('li');
       pCard.className = `task-card is-static prayer-card${pDone ? ' is-done' : ''}`;
 
       const row = document.createElement('div');
@@ -173,7 +158,7 @@ export function renderTodayTab({ store, dom, dragDrop, alarmRunner, onRender }) 
       doneBtn.className = 'done-toggle';
       doneBtn.setAttribute('role', 'checkbox');
       doneBtn.setAttribute('aria-checked', String(pDone));
-      doneBtn.setAttribute('aria-label', `صلاة ${PRAYER_LABELS[pKey]}`);
+      doneBtn.setAttribute('aria-label', entry.title);
       doneBtn.appendChild(createSvgIcon(['M20 6L9 17l-5-5'], '0 0 24 24', 15));
       doneBtn.addEventListener('click', () => {
         store.prayerDone[pKey] = !pDone;
@@ -183,11 +168,11 @@ export function renderTodayTab({ store, dom, dragDrop, alarmRunner, onRender }) 
 
       const title = document.createElement('span');
       title.className = 'task-title';
-      title.textContent = `صلاة ${PRAYER_LABELS[pKey]}`;
+      title.textContent = entry.title;
 
       const timePill = document.createElement('span');
       timePill.className = 'time-pill';
-      timePill.textContent = todayPrayers ? todayPrayers[pKey] : '--:--';
+      timePill.textContent = entry.time12;
 
       row.append(
         doneBtn,
@@ -197,14 +182,8 @@ export function renderTodayTab({ store, dom, dragDrop, alarmRunner, onRender }) 
       );
       pCard.appendChild(row);
       ul.appendChild(pCard);
-    }
-
-    // 2. Variable tasks in this period
-    const varInPeriod = sched.items
-      .filter((vt) => vt.period === periodKey)
-      .sort((a, b) => (a.absMin ?? 99999) - (b.absMin ?? 99999));
-
-    for (const vt of varInPeriod) {
+    } else if (entry.kind === 'variable') {
+      const vt = entry.task;
       const vCard = document.createElement('li');
       vCard.className = `task-card is-static variable-card${vt.done ? ' is-done' : ''}`;
 
@@ -240,7 +219,7 @@ export function renderTodayTab({ store, dom, dragDrop, alarmRunner, onRender }) 
         createSvgIcon(['M12 6v6l4 2', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z'], '0 0 24 24', 13)
       );
       const tText = document.createElement('span');
-      tText.textContent = vt.hhmm || '--:--';
+      tText.textContent = entry.time12;
       timePill.appendChild(tText);
 
       row.append(
@@ -264,28 +243,41 @@ export function renderTodayTab({ store, dom, dragDrop, alarmRunner, onRender }) 
       }
 
       ul.appendChild(vCard);
+    } else if (entry.kind === 'task') {
+      const task = entry.task;
+      const tCard = document.createElement('li');
+      tCard.className = `task-card is-static${task.done ? ' is-done' : ''}`;
+      tCard.dataset.id = task.id;
+
+      const row = document.createElement('div');
+      row.className = 'task-card-row';
+
+      const doneBtn = document.createElement('button');
+      doneBtn.type = 'button';
+      doneBtn.className = 'done-toggle';
+      doneBtn.setAttribute('role', 'checkbox');
+      doneBtn.setAttribute('aria-checked', String(Boolean(task.done)));
+      doneBtn.setAttribute('aria-label', task.title);
+      doneBtn.appendChild(createSvgIcon(['M20 6L9 17l-5-5'], '0 0 24 24', 15));
+      doneBtn.addEventListener('click', () => {
+        task.done = !task.done;
+        store.save();
+        onRender();
+      });
+
+      const title = document.createElement('span');
+      title.className = 'task-title';
+      title.textContent = task.title;
+
+      const tagChip = document.createElement('span');
+      tagChip.className = 'tag-chip';
+      tagChip.textContent = PERIOD_LABELS[entry.tag] || '';
+
+      row.append(doneBtn, title, tagChip);
+      tCard.appendChild(row);
+      ul.appendChild(tCard);
     }
-
-    // 3. Period normal tasks
-    const periodTasks = store.tasks.filter((t) => t.period === periodKey);
-    periodTasks.forEach((task, idx) => {
-      ul.appendChild(
-        buildNormalTaskCard({
-          store,
-          task,
-          displayIndex: idx,
-          listElement: ul,
-          periodScope: 'today',
-          onRender,
-          onPointerDown: dragDrop.onCardPointerDown,
-          onKeyDown: dragDrop.handleNormalTaskKeydown,
-        })
-      );
-    });
-
-    // 4. Compact "+" card
-    ul.appendChild(buildAddCard(store, periodKey, true, onRender));
-    group.appendChild(ul);
-    dom.todayTimeline.appendChild(group);
   }
+
+  dom.todayTimeline.appendChild(ul);
 }

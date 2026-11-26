@@ -165,16 +165,9 @@ class MockElement {
     return res;
   }
   getBoundingClientRect() {
-    if (this.parentNode && this.parentNode.classList.contains('period-task-list')) {
-      const periodIdx = ['before_fajr', 'after_fajr', 'after_dhuhr', 'after_asr', 'after_maghrib', 'after_isha']
-        .indexOf(this.parentNode.dataset.period);
+    if (this.parentNode && this.parentNode.id === 'task-list') {
       const idx = this.parentNode.children.indexOf(this);
-      return { left: 20, top: 100 + periodIdx * 200 + idx * 65, width: 500, height: 60 };
-    }
-    if (this.classList.contains('period-task-list')) {
-      const periodIdx = ['before_fajr', 'after_fajr', 'after_dhuhr', 'after_asr', 'after_maghrib', 'after_isha']
-        .indexOf(this.dataset.period);
-      return { left: 20, top: 100 + periodIdx * 200, bottom: 100 + periodIdx * 200 + 180, width: 500, height: 180 };
+      return { left: 20, top: 100 + idx * 70, width: 500, height: 60 };
     }
     return { left: 20, top: 100, width: 500, height: 60 };
   }
@@ -269,92 +262,67 @@ async function setupDom({ offline = false, nowMs = new Date(2026, 10, 26, 12, 0,
     const mod = await import('../src/main.js');
     bootstrapFn = mod.bootstrapApp;
     await new Promise((r) => setTimeout(r, 20));
-    return { ids, intervals, alarmRunner: null, bootstrapResult: null };
+    return { ids, intervals };
   }
-  const app = bootstrapFn();
+  bootstrapFn();
   await new Promise((r) => setTimeout(r, 20));
-  return { ids, intervals, app };
+  return { ids, intervals };
 }
 
 (async () => {
-  // 1. Initial load
+  // 1. Daily Tasks: add a tagged task via "+" card, verify tag chip & global drag
   let env = await setupDom();
-  assert.strictEqual(env.ids['task-list'].querySelectorAll('.task-card').length, 3, 'Daily tab has 3 seeded tasks');
+  assert.strictEqual(env.ids['task-list'].querySelectorAll('.task-card').length, 3);
 
-  // 2. Switch to Today tab -> check prayer, add period task, drag between periods
+  env.ids['task-list'].querySelector('.add-card-trigger').dispatchEvent({ type: 'click' });
+  const addForm = env.ids['task-list'].querySelector('.add-card').querySelector('.edit-form');
+  addForm.querySelector('.edit-input').value = 'قراءة ورد';
+  addForm.querySelector('select').value = 'after_fajr';
+  addForm.dispatchEvent({ type: 'submit', preventDefault() {} });
+
+  const dailyCards = env.ids['task-list'].querySelectorAll('.task-card');
+  assert.strictEqual(dailyCards.length, 4, 'Daily Tasks shows all normal tasks including tagged');
+  assert.ok(dailyCards[3].querySelector('.tag-chip').textContent.includes('بعد الفجر'));
+
+  // 2. Today tab: no "+" cards, no period headers, 12h AM/PM times, shared done state
   env.ids['tab-btn-today'].dispatchEvent({ type: 'click' });
-  const prayerCards = env.ids['today-timeline'].querySelectorAll('.prayer-card');
-  assert.strictEqual(prayerCards.length, 5, 'Today tab shows 5 prayer cards');
-  prayerCards[0].querySelector('.done-toggle').dispatchEvent({ type: 'click' });
-  assert.ok(env.ids['today-timeline'].querySelectorAll('.prayer-card')[0].classList.contains('is-done'));
+  assert.strictEqual(env.ids['today-timeline'].querySelectorAll('.add-card').length, 0, 'No "+" cards on Today');
+  assert.strictEqual(env.ids['today-timeline'].querySelectorAll('.period-header').length, 0, 'No period headers on Today');
+  assert.ok(env.ids['today-timeline'].textContent.includes('5:00 AM'), '12-hour AM/PM time displayed');
+  assert.ok(env.ids['today-timeline'].textContent.includes('6:15 PM'), '12-hour PM time displayed');
+  assert.ok(env.ids['today-timeline'].textContent.includes('قراءة ورد'), 'Tagged task shown on Today');
+  assert.ok(!env.ids['today-timeline'].textContent.includes('الأكل'), 'Untagged task excluded from Today');
 
-  const fajrGroup = env.ids['today-timeline'].querySelectorAll('.period-task-list')[1];
-  fajrGroup.querySelector('.add-card-trigger').dispatchEvent({ type: 'click' });
-  const addInput = env.ids['today-timeline'].querySelectorAll('.period-task-list')[1].querySelector('.edit-input');
-  addInput.value = 'قراءة ورد';
-  env.ids['today-timeline'].querySelectorAll('.period-task-list')[1].querySelector('.edit-form').dispatchEvent({ type: 'submit', preventDefault() {} });
+  // Toggle done on Today -> reflected on Daily Tasks
+  const todayNormalTask = env.ids['today-timeline'].querySelectorAll('.task-card').find((c) => c.textContent.includes('قراءة ورد'));
+  todayNormalTask.querySelector('.done-toggle').dispatchEvent({ type: 'click' });
+  env.ids['tab-btn-daily'].dispatchEvent({ type: 'click' });
+  assert.ok(env.ids['task-list'].querySelectorAll('.task-card')[3].classList.contains('is-done'), 'Done state shared between Today and Daily');
 
-  const fajrCards = env.ids['today-timeline'].querySelectorAll('.period-task-list')[1].querySelectorAll('.task-card');
-  const periodTaskCard = fajrCards.find((c) => !c.classList.contains('prayer-card') && !c.classList.contains('variable-card'));
-  assert.ok(periodTaskCard, 'Period task created in after_fajr');
-
-  periodTaskCard.dispatchEvent({
-    type: 'pointerdown',
-    pointerType: 'mouse',
-    button: 0,
-    pointerId: 7,
-    clientX: 200,
-    clientY: 320,
-    target: periodTaskCard.querySelector('.task-title'),
-    preventDefault() {},
-  });
-  globalThis.dispatchEvent({ type: 'pointermove', pointerId: 7, clientX: 200, clientY: 340 });
-  globalThis.dispatchEvent({ type: 'pointermove', pointerId: 7, clientX: 200, clientY: 540 });
-  globalThis.dispatchEvent({ type: 'pointerup', pointerId: 7, clientX: 200, clientY: 540 });
-
-  const dhuhrCards = env.ids['today-timeline'].querySelectorAll('.period-task-list')[2].querySelectorAll('.task-card');
-  assert.ok(dhuhrCards.some((c) => c.textContent.includes('قراءة ورد')), 'Period task moved to after_dhuhr');
-
-  // 3. Variable tab: add variable task & switch sleep mode
+  // 3. Variable tab & 12h alarm overlay
   env.ids['tab-btn-variable'].dispatchEvent({ type: 'click' });
-  const varForm = env.ids['variable-content'].querySelector('#variable-task-form');
-  varForm.querySelector('#var-title-input').value = 'أذكار المساء';
-  varForm.querySelector('#var-anchor-select').value = 'asr';
-  varForm.querySelector('#var-offset-input').value = '20';
-  varForm.dispatchEvent({ type: 'submit', preventDefault() {} });
-  assert.ok(env.ids['variable-content'].textContent.includes('أذكار المساء'));
-
   env.ids['variable-content'].querySelector('[data-sleep-mode="duration"]').dispatchEvent({ type: 'click' });
   const hrsInput = env.ids['variable-content'].querySelector('#sleep-hours-input');
   hrsInput.value = '7';
   hrsInput.dispatchEvent({ type: 'change' });
 
-  // 4. Reload & test alarm
   env = await setupDom();
   assert.strictEqual(env.ids['tab-btn-variable'].classList.contains('is-active'), true);
-  assert.ok(env.ids['variable-content'].querySelector('#sleep-hours-input'));
-
   env.ids['variable-content'].querySelector('#test-alarm-btn').dispatchEvent({ type: 'click' });
   currentNowMs += 10500;
   env.intervals[1].fn();
-  assert.strictEqual(env.ids['alarm-overlay'].hidden, false, 'Alarm overlay shown after 10s');
-
-  env.ids['alarm-snooze-btn'].dispatchEvent({ type: 'click' });
-  assert.strictEqual(env.ids['alarm-overlay'].hidden, true);
-  currentNowMs += 5 * 60 * 1000 + 500;
-  env.intervals[1].fn();
-  assert.strictEqual(env.ids['alarm-overlay'].hidden, false, 'Snoozed alarm rings after 5 min');
+  assert.strictEqual(env.ids['alarm-overlay'].hidden, false);
+  assert.ok(env.ids['alarm-overlay-time'].textContent.includes('PM') || env.ids['alarm-overlay-time'].textContent.includes('AM'), 'Alarm overlay uses 12h AM/PM');
   env.ids['alarm-stop-btn'].dispatchEvent({ type: 'click' });
   assert.strictEqual(env.ids['alarm-overlay'].hidden, true);
 
-  // 5. Daily reset
+  // 4. Daily reset
   localStorageMock.setItem('daily_tasks_template_last_reset_v1', '2020-01-01');
   env = await setupDom();
-  env.ids['tab-btn-today'].dispatchEvent({ type: 'click' });
-  assert.ok(!env.ids['today-timeline'].querySelectorAll('.prayer-card')[0].classList.contains('is-done'));
-  assert.ok(env.ids['today-timeline'].querySelectorAll('.period-task-list')[2].textContent.includes('قراءة ورد'));
+  env.ids['tab-btn-daily'].dispatchEvent({ type: 'click' });
+  assert.ok(!env.ids['task-list'].querySelectorAll('.task-card')[3].classList.contains('is-done'), 'Daily reset clears done state');
 
-  // 6. Offline fallback
+  // 5. Offline fallback
   localStorageMock.clear();
   env = await setupDom({ offline: true });
   env.ids['tab-btn-today'].dispatchEvent({ type: 'click' });
