@@ -9,6 +9,7 @@ import { lookupCachedDay } from '../../data/prayerApi.js';
 import { createId } from '../store.js';
 import { createSvgIcon } from '../components/icons.js';
 import { buildAlarmToggleBtn } from '../components/alarmToggle.js';
+import { buildAuthPanel } from '../components/authPanel.js';
 
 function buildSleepPanel(store, sleepSummary, onRender) {
   const card = document.createElement('section');
@@ -545,6 +546,7 @@ export function renderVariableTab({
   store,
   dom,
   alarmRunner,
+  authService,
   onRender,
   onRefreshPrayers,
   onRequestGeolocation,
@@ -563,4 +565,7 @@ export function renderVariableTab({
   container.appendChild(buildVariableTasksPanel(store, sched, alarmRunner, onRender));
   container.appendChild(buildLocationPanel(store, onRefreshPrayers, onRequestGeolocation));
   container.appendChild(buildAlarmsPanel(alarmRunner));
+  if (authService) {
+    container.appendChild(buildAuthPanel(store, authService, onRender));
+  }
 }

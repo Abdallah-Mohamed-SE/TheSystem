@@ -6,6 +6,7 @@ import { formatTime12 } from './domain/time.js';
 import { refreshPrayerCacheForStore } from './data/prayerApi.js';
 import { checkAndApplyDailyReset } from './services/dailyReset.js';
 import { createAlarmRunner } from './services/alarmRunner.js';
+import { createAuthService } from './services/authService.js';
 import { createStore } from './ui/store.js';
 import { createDragDropController } from './ui/dragDrop.js';
 import { renderDailyTab } from './ui/tabs/daily.js';
@@ -47,6 +48,7 @@ export function bootstrapApp() {
   if (!dom.taskList) return null;
 
   const store = createStore();
+  const authService = createAuthService();
   let alarmRunner = null;
   let dragDrop = null;
 
@@ -75,6 +77,7 @@ export function bootstrapApp() {
         store,
         dom,
         alarmRunner,
+        authService,
         onRender: render,
         onRefreshPrayers: refreshPrayers,
         onRequestGeolocation: requestGeolocation,
@@ -140,6 +143,15 @@ export function bootstrapApp() {
   checkAndApplyDailyReset(store, store.getTodayStr(), alarmRunner.firedAlarmKeys);
   render();
   refreshPrayers();
+
+  authService.init((authState) => {
+    store.auth.configured = authState.configured;
+    store.auth.user = authState.user;
+    if (authState.errorMessage) {
+      store.auth.error = authState.errorMessage;
+    }
+    render();
+  });
 
   ['daily', 'today', 'variable'].forEach((t) => {
     const btn = document.getElementById(`tab-btn-${t}`);

@@ -49,6 +49,13 @@ export function createStore() {
     addingPeriod: null,
     editingVarId: null,
     copyFeedback: false,
+    auth: {
+      configured: false,
+      user: null,
+      message: null,
+      error: null,
+      busy: false,
+    },
 
     getTodayStr() {
       return getDateStrInTimeZone(new Date(), store.location.timezone);
